@@ -12,11 +12,12 @@ class DetectiveCaseLibraryService
      */
     public static function ensureDefaultCasesExist(): void
     {
-        if (DetectiveCase::where('is_default', true)->count() >= 10) {
+        $defaults = self::defaultCases();
+        if (DetectiveCase::where('is_default', true)->count() >= count($defaults)) {
             return;
         }
 
-        foreach (self::defaultCases() as $caseData) {
+        foreach ($defaults as $caseData) {
             DetectiveCase::firstOrCreate(
                 ['slug' => Str::slug($caseData['title'])],
                 [...$caseData, 'is_default' => true]
@@ -32,6 +33,96 @@ class DetectiveCaseLibraryService
     public static function defaultCases(): array
     {
         return [
+            [
+                'title' => 'Case 00 — The Unplugged Printer (Super Easy)',
+                'category' => 'Hardware & Basic',
+                'difficulty' => 'easy',
+                'description' => 'Printer kantor tidak mau menyala dan tidak merespons perintah cetak dari komputer mana pun sejak pagi ini. Staf IT pemula langsung berencana menginstal ulang driver printer di seluruh 20 komputer kantor.',
+                'initial_assumption' => 'Staf mengira driver printer di seluruh komputer rusak atau terkena virus.',
+                'mission_objectives' => [
+                    'Periksa kondisi fisik dan sumber daya printer sebelum menyentuh software.',
+                    'Temukan penyebab paling sederhana mengapa printer mati total.',
+                    'Berikan solusi cepat dan cara memastikannya.',
+                ],
+                'hidden_facts' => [
+                    'Lampu indikator daya (power LED) pada printer mati total, tidak menyala sama sekali.',
+                    'Kabel listrik printer ternyata tidak tertancap ke stopkontak dinding (tercabut saat petugas kebersihan menyapu pagi tadi).',
+                    'Stopkontak dinding berfungsi normal saat dicoba untuk men-charge HP.',
+                    'Kabel USB dari printer ke komputer utama masih terpasang rapi.',
+                    'Kertas di dalam baki printer terisi penuh dan tidak ada kertas nyangkut (paper jam).',
+                    'Tinta/toner printer baru diisi penuh dua hari lalu.',
+                    'Kemarin sore printer masih bisa mencetak 50 halaman tanpa masalah.',
+                    'Tidak ada update sistem operasi atau driver yang dilakukan semalam.',
+                    'Ketika kabel listrik ditancapkan kembali dan tombol power ditekan, printer langsung menyala.',
+                    'Setelah menyala, semua antrean cetak dari komputer langsung keluar normal.',
+                ],
+                'evidence' => [
+                    'Lampu power printer mati total.',
+                    'Kabel daya printer terlepas dari stopkontak.',
+                    'Stopkontak normal dan tidak ada masalah driver.',
+                ],
+                'false_leads' => [
+                    'Komputer resepsionis baru saja menerima update antivirus mingguan.',
+                ],
+                'special_hints' => [
+                    'Sebelum mengecek software atau driver, pastikan dulu apakah perangkat kerasnya mendapat aliran listrik!',
+                ],
+                'breaking_news' => [
+                    'BREAKING NEWS: Petugas kebersihan baru mengaku tidak sengaja menyenggol kabel di belakang meja printer saat mengepel lantai pagi tadi.',
+                ],
+                'root_cause' => 'Kabel daya listrik printer tercabut dari stopkontak sehingga printer mati total.',
+                'recommended_solutions' => [
+                    'Tancapkan kembali kabel daya printer ke stopkontak dan tekan tombol power.',
+                    'Rapikan jalur kabel di belakang meja agar tidak mudah tersenggol.',
+                ],
+                'validation_method' => 'Pastikan lampu indikator menyala hijau dan lakukan 1 kali test print dari komputer.',
+                'default_duration' => 10,
+            ],
+            [
+                'title' => 'Case 11 — The Muted Microphone (Super Easy)',
+                'category' => 'Daily Tech',
+                'difficulty' => 'easy',
+                'description' => 'Seorang mahasiswa sedang presentasi online lewat Zoom/Meet, tetapi tidak ada satu pun peserta kelas yang bisa mendengar suaranya. Ia panik dan mengira laptopnya rusak atau koneksi internetnya putus.',
+                'initial_assumption' => 'Mahasiswa mengira mikrofon internal laptop rusak atau internet sedang mati.',
+                'mission_objectives' => [
+                    'Identifikasi mengapa suara tidak terdengar padahal video dan chat berjalan normal.',
+                    'Temukan pengaturan sederhana yang terlewat.',
+                    'Berikan langkah perbaikan instan.',
+                ],
+                'hidden_facts' => [
+                    'Video kamera mahasiswa tampil jernih dan tidak patah-patah di layar peserta lain.',
+                    'Pesan chat yang dikirim mahasiswa di Zoom langsung masuk seketika (internet lancar).',
+                    'Ikon mikrofon di aplikasi Zoom/Meet berwarna merah dengan garis miring (status Mute aktif).',
+                    'Laptop tidak tersambung ke headset atau mikrofon eksternal apa pun.',
+                    'Saat mahasiswa menekan tombol "Unmute", indikator suara hijau langsung bergerak.',
+                    'Pengaturan volume mikrofon di sistem operasi berada di level 85%.',
+                    'Suara peserta lain terdengar jelas melalui speaker laptop mahasiswa.',
+                    'Tidak ada masalah hardware pada motherboard atau sound card.',
+                    'Mahasiswa baru saja bergabung ke room dan fitur "Mute participants upon entry" aktif otomatis.',
+                    'Begitu di-unmute, seluruh kelas langsung mendengar suaranya dengan jernih.',
+                ],
+                'evidence' => [
+                    'Video dan chat lancar (internet normal).',
+                    'Ikon mikrofon di aplikasi dalam status Mute (garis merah).',
+                    'Room mengaktifkan "Mute upon entry".',
+                ],
+                'false_leads' => [
+                    'Baterai laptop tersisa 40%.',
+                ],
+                'special_hints' => [
+                    'Cek status tombol mikrofon di dalam aplikasi meeting-nya terlebih dahulu sebelum membongkar pengaturan laptop.',
+                ],
+                'breaking_news' => [
+                    'BREAKING NEWS: Host meeting baru sadar bahwa ruang kelas online diatur "Mute otomatis saat peserta baru masuk".',
+                ],
+                'root_cause' => 'Mikrofon dalam kondisi Mute di aplikasi meeting karena pengaturan "Mute upon entry" aktif.',
+                'recommended_solutions' => [
+                    'Klik tombol Unmute (ikon mikrofon) di aplikasi Zoom/Meet.',
+                    'Biasakan mengecek indikator mic sebelum mulai berbicara.',
+                ],
+                'validation_method' => 'Pastikan ikon mikrofon tidak lagi bergaris merah dan peserta lain mengonfirmasi suara terdengar jelas.',
+                'default_duration' => 10,
+            ],
             [
                 'title' => 'Case 01 — The Slow Website',
                 'category' => 'Web Performance',
