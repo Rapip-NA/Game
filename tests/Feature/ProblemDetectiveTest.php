@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DetectiveCase;
+use App\Models\DetectivePlayer;
 use App\Models\DetectiveRoom;
 use App\Models\GameMaintenance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +77,31 @@ class ProblemDetectiveTest extends TestCase
             'player_token' => $tokens[0],
         ]);
         $reconnect->assertStatus(200)->assertJson(['reconnected' => true, 'player_token' => $tokens[0]]);
+    }
+
+    public function test_player_state_updates_last_seen_at_at_most_once_per_minute(): void
+    {
+        $this->freezeSecond();
+
+        $code = $this->postJson('/games/problem-detective/rooms')->json('code');
+        $playerToken = $this->postJson('/games/problem-detective/join', [
+            'code' => $code,
+            'name' => 'Detective One',
+        ])->json('player_token');
+        $player = DetectivePlayer::where('player_token', $playerToken)->firstOrFail();
+        $initialLastSeenAt = $player->last_seen_at->toISOString();
+
+        $this->travel(30)->seconds();
+        $this->withHeaders(['X-Player-Token' => $playerToken])
+            ->getJson("/games/problem-detective/state?code={$code}&role=player")
+            ->assertStatus(200);
+        $this->assertSame($initialLastSeenAt, $player->fresh()->last_seen_at->toISOString());
+
+        $this->travel(31)->seconds();
+        $this->withHeaders(['X-Player-Token' => $playerToken])
+            ->getJson("/games/problem-detective/state?code={$code}&role=player")
+            ->assertStatus(200);
+        $this->assertSame(now()->toISOString(), $player->fresh()->last_seen_at->toISOString());
     }
 
     public function test_secret_case_info_never_leaks_to_player_or_projector_until_reveal(): void

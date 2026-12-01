@@ -429,20 +429,36 @@
     }
 
     async function fetchPlayerState() {
-      if (!roomCode || !playerToken) return;
+      if (!roomCode || !playerToken) return true;
       try {
         const res = await fetch(`{{ route('games.problem-detective.state') }}?code=${roomCode}&role=player`, {
           headers: { 'Accept': 'application/json', 'X-Player-Token': playerToken }
         });
+        if (res.status === 403 || res.status === 404) {
+          leaveRoomSession();
+          return true;
+        }
+        if (!res.ok) return false;
         const data = await res.json();
         if (!data.success || !data.room || !data.room.me) {
           leaveRoomSession();
-          return;
+          return true;
         }
         roomState = data.room;
         remainingSeconds = data.remaining_seconds ?? 0;
         renderPlayerView();
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    let playerPollFailures = 0;
+    async function pollPlayerState() {
+      if (!document.hidden) {
+        playerPollFailures = await fetchPlayerState() ? 0 : Math.min(playerPollFailures + 1, 2);
+      }
+      setTimeout(pollPlayerState, (8000 + Math.random() * 2000) * (2 ** playerPollFailures));
     }
 
     function renderPlayerView() {
@@ -871,7 +887,10 @@
         }
       }, 1000);
 
-      setInterval(fetchPlayerState, 2200);
+      setTimeout(pollPlayerState, 8000 + Math.random() * 2000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fetchPlayerState();
+      });
     });
   </script>
 </body>

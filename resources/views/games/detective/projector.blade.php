@@ -104,18 +104,29 @@
     }
 
     async function fetchProjState() {
-      if (!projCode || projCode.length !== 6) return;
+      if (!projCode || projCode.length !== 6) return true;
       try {
         const res = await fetch(`{{ route('games.problem-detective.state') }}?code=${projCode}&role=projector`, {
           headers: { 'Accept': 'application/json' }
         });
+        if (!res.ok) return false;
         const data = await res.json();
         if (data.success && data.room) {
           roomState = data.room;
           remainingSeconds = data.remaining_seconds ?? 0;
           renderProjector();
+          return true;
         }
       } catch (e) {}
+      return false;
+    }
+
+    let projectorPollFailures = 0;
+    async function pollProjectorState() {
+      if (!document.hidden) {
+        projectorPollFailures = await fetchProjState() ? 0 : Math.min(projectorPollFailures + 1, 2);
+      }
+      setTimeout(pollProjectorState, (8000 + Math.random() * 2000) * (2 ** projectorPollFailures));
     }
 
     function renderProjector() {
@@ -311,7 +322,6 @@
         document.getElementById('projCodePrompt').classList.remove('hidden');
       } else {
         document.getElementById('projDisplay').classList.remove('hidden');
-        fetchProjState();
       }
 
       setInterval(() => {
@@ -325,7 +335,10 @@
         }
       }, 1000);
 
-      setInterval(fetchProjState, 2200);
+      pollProjectorState();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fetchProjState();
+      });
     });
   </script>
 </body>

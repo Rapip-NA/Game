@@ -10,7 +10,10 @@ use App\Http\Controllers\SpeakUpController;
 use App\Http\Controllers\SuperPasswordController;
 use App\Http\Controllers\SusunUrutanController;
 use App\Models\GameMaintenance;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // Home / Landing Page
 Route::get('/', function () {
@@ -92,7 +95,9 @@ Route::prefix('games')->name('games.')->group(function (): void {
         Route::get('/projector', [DetectiveController::class, 'projector'])->name('projector');
 
         Route::post('/rooms', [DetectiveController::class, 'createRoom'])->name('rooms.create');
-        Route::get('/state', [DetectiveController::class, 'state'])->name('state');
+        Route::get('/state', [DetectiveController::class, 'state'])
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+            ->name('state');
         Route::post('/join', [DetectiveController::class, 'join'])->name('join');
         Route::post('/switch-team', [DetectiveController::class, 'switchTeam'])->name('switch-team');
         Route::post('/ready', [DetectiveController::class, 'toggleReady'])->name('ready');

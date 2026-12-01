@@ -574,15 +574,26 @@
             'X-Host-Token': HOST_TOKEN,
           }
         });
+        if (!res.ok) return false;
         const data = await res.json();
         if (data.success && data.room) {
           roomState = data.room;
           remainingSeconds = data.remaining_seconds ?? 0;
           renderAll();
+          return true;
         }
       } catch (e) {
         console.warn('Sync error:', e);
       }
+      return false;
+    }
+
+    let hostPollFailures = 0;
+    async function pollHostState() {
+      if (!document.hidden) {
+        hostPollFailures = await fetchState() ? 0 : Math.min(hostPollFailures + 1, 2);
+      }
+      setTimeout(pollHostState, (8000 + Math.random() * 2000) * (2 ** hostPollFailures));
     }
 
     function renderAll() {
@@ -1251,8 +1262,6 @@
         colorLight: '#FFFFFF',
       });
 
-      fetchState();
-
       setInterval(() => {
         if (roomState && !roomState.is_paused && remainingSeconds > 0) {
           remainingSeconds--;
@@ -1262,7 +1271,10 @@
         }
       }, 1000);
 
-      setInterval(fetchState, 2200);
+      pollHostState();
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) fetchState();
+      });
 
       // Optional Reverb Echo subscription
       try {

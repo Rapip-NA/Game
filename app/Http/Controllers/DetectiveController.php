@@ -124,7 +124,7 @@ class DetectiveController extends Controller
                 ->where('player_token', $playerToken)
                 ->first();
 
-            if ($player) {
+            if ($player && ($player->last_seen_at === null || $player->last_seen_at->lt(now()->subMinute()))) {
                 $player->update(['last_seen_at' => now()]);
             }
         }
@@ -1106,7 +1106,7 @@ class DetectiveController extends Controller
             'is_paused' => $room->phase_paused_remaining !== null,
             'defense_team_id' => $room->defense_team_id,
             'breaking_news_feed' => $room->breaking_news_feed ?? [],
-            'total_players' => $room->players->count(),
+            'total_players' => $room->teams->sum(fn (DetectiveTeam $team): int => $team->players->count()),
             'case' => $case ? [
                 ...$case->toTruthRevealArray(),
                 'special_hints' => $case->special_hints ?? [],
@@ -1185,7 +1185,7 @@ class DetectiveController extends Controller
             'is_paused' => $room->phase_paused_remaining !== null,
             'defense_team_id' => $room->defense_team_id,
             'breaking_news_feed' => $room->breaking_news_feed ?? [],
-            'total_players' => $room->players->count(),
+            'total_players' => $room->teams->sum(fn (DetectiveTeam $team): int => $team->players->count()),
             'case' => $case ? ($revealAllowed ? $case->toTruthRevealArray() : $case->toPublicArray()) : null,
             'me' => $player ? [
                 'id' => $player->id,
@@ -1247,7 +1247,7 @@ class DetectiveController extends Controller
             'is_paused' => $room->phase_paused_remaining !== null,
             'defense_team_id' => $room->defense_team_id,
             'breaking_news_feed' => $room->breaking_news_feed ?? [],
-            'total_players' => $room->players->count(),
+            'total_players' => $room->teams->sum(fn (DetectiveTeam $team): int => $team->players->count()),
             'case' => $case ? ($revealAllowed ? $case->toTruthRevealArray() : $case->toPublicArray()) : null,
             'teams' => $room->teams->map(function (DetectiveTeam $t) use ($room, $revealAllowed) {
                 $showReport = $revealAllowed || ($room->phase === 'defense' && $room->defense_team_id === $t->id);
